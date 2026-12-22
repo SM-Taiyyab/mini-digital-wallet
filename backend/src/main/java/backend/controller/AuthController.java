@@ -1,6 +1,8 @@
 package backend.controller;
 
+import backend.model.AuthToken;
 import backend.model.User;
+import backend.repository.AuthTokenRepository;
 import backend.repository.UserRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -16,16 +18,21 @@ import org.springframework.web.bind.annotation.RestController;
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
 
     private final UserRepository userRepository;
+    private final AuthTokenRepository authTokenRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public AuthController(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public AuthController(UserRepository userRepository,
+                          AuthTokenRepository authTokenRepository,
+                          PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.authTokenRepository = authTokenRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -39,6 +46,8 @@ public class AuthController {
             @NotBlank String password) {}
 
     public record UserResponse(Long id, String name, String username, BigDecimal balance) {}
+
+    public record AuthResponse(String token, UserResponse user) {}
 
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@Valid @RequestBody SignupRequest request) {
@@ -56,7 +65,8 @@ public class AuthController {
         user.setBalance(new BigDecimal("10000.00")); // demo starting money
         userRepository.save(user);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(user));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new AuthResponse(issueToken(user), toResponse(user)));
     }
 
     @PostMapping("/login")
@@ -70,7 +80,16 @@ public class AuthController {
                     .body(Map.of("message", "Invalid username or password"));
         }
 
-        return ResponseEntity.ok(toResponse(found.get()));
+        User user = found.get();
+        return ResponseEntity.ok(new AuthResponse(issueToken(user), toResponse(user)));
+    }
+
+    private String issueToken(User user) {
+        AuthToken authToken = new AuthToken();
+        authToken.setToken(UUID.randomUUID().toString());
+        authToken.setUser(user);
+        authTokenRepository.save(authToken);
+        return authToken.getToken();
     }
 
     private static UserResponse toResponse(User user) {
