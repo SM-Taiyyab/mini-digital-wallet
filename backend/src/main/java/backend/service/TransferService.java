@@ -16,10 +16,14 @@ public class TransferService {
 
     private final UserRepository userRepository;
     private final TransactionRepository transactionRepository;
+    private final FraudService fraudService;
 
-    public TransferService(UserRepository userRepository, TransactionRepository transactionRepository) {
+    public TransferService(UserRepository userRepository,
+                           TransactionRepository transactionRepository,
+                           FraudService fraudService) {
         this.userRepository = userRepository;
         this.transactionRepository = transactionRepository;
+        this.fraudService = fraudService;
     }
 
     @Transactional
@@ -54,6 +58,9 @@ public class TransferService {
         transaction.setToUser(recipient);
         transaction.setAmount(amount);
         transaction.setStatus("SUCCESS");
-        return transactionRepository.save(transaction);
+
+        Transaction saved = transactionRepository.save(transaction);
+        fraudService.check(saved);
+        return saved;
     }
 }
