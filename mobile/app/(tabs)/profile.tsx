@@ -1,17 +1,25 @@
 ﻿import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { fakeUser } from '../../data/fakeData';
+import { session } from '../../session';
 
 export default function Profile() {
+  const user = session.user;
+
+  const handleLogout = () => {
+    session.token = '';
+    session.user = null;
+    router.replace('/');
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.info}>
-        <Text style={styles.name}>{fakeUser.name}</Text>
-        <Text style={styles.username}>@{fakeUser.username}</Text>
+        <Text style={styles.name}>{user?.name}</Text>
+        <Text style={styles.username}>@{user?.username}</Text>
       </View>
 
-      <Pressable style={styles.button} onPress={() => router.replace('/')}>
+      <Pressable style={styles.button} onPress={handleLogout}>
         <Text style={styles.buttonText}>Logout</Text>
       </Pressable>
     </SafeAreaView>

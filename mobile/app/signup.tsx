@@ -1,94 +1,132 @@
 ﻿import { useState } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { API_URL } from '../config';
+import { session } from '../session';
 
 export default function Signup() {
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSignup = () => {
+  const handleSignup = async () => {
     if (!name.trim() || !username.trim() || !password) {
-      setError('Please fill in all fields.');
+      setError('⚠ Please fill in all fields.');
       return;
     }
     if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+      setError('⚠ Password must be at least 6 characters.');
       return;
     }
+
     setError('');
-    router.replace('/home');
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/auth/signup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          username: username.trim(),
+          password,
+        }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError('⚠ ' + (data.message ?? 'Something went wrong.'));
+        return;
+      }
+
+      session.token = data.token;
+      session.user = data.user;
+      router.replace('/home');
+    } catch (e) {
+      Alert.alert('Network error', 'Could not reach the server. Is it running?');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Sign up</Text>
+    <SafeAreaView style={styles.container}>
+      <Text style={styles.title}>Create account</Text>
 
-      <Text style={styles.label}>Name</Text>
       <TextInput
         style={styles.input}
+        placeholder="Full name"
         value={name}
         onChangeText={setName}
-        placeholder="Enter your name"
       />
-
-      <Text style={styles.label}>Username</Text>
       <TextInput
         style={styles.input}
+        placeholder="Username"
+        autoCapitalize="none"
         value={username}
         onChangeText={setUsername}
-        autoCapitalize="none"
-        placeholder="Choose a username"
+      />
+      <TextInput
+        style={styles.input}
+        placeholder="Password (6+ characters)"
+        secureTextEntry
+        value={password}
+        onChangeText={setPassword}
       />
 
-      <Text style={styles.label}>Password</Text>
-      <View style={styles.passwordRow}>
-        <TextInput
-          style={[styles.input, styles.passwordInput]}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry={!showPassword}
-          autoCapitalize="none"
-          placeholder="At least 6 characters"
-        />
-        <Pressable style={styles.showButton} onPress={() => setShowPassword(!showPassword)}>
-          <Text style={styles.showText}>{showPassword ? 'Hide' : 'Show'}</Text>
-        </Pressable>
-      </View>
+      {error !== '' && <Text style={styles.error}>{error}</Text>}
 
-      {error !== '' && <Text style={styles.error}>⚠ {error}</Text>}
-
-      <Pressable style={styles.button} onPress={handleSignup}>
-        <Text style={styles.buttonText}>Sign up</Text>
+      <Pressable
+        style={[styles.button, loading && styles.buttonDisabled]}
+        onPress={handleSignup}
+        disabled={loading}
+      >
+        {loading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.buttonText}>Sign up</Text>
+        )}
       </Pressable>
 
       <Pressable style={styles.link} onPress={() => router.back()}>
         <Text style={styles.linkText}>Back to login</Text>
       </Pressable>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#ffffff' },
-  title: { fontSize: 28, fontWeight: 'bold', textAlign: 'center', marginBottom: 16 },
-  label: { fontSize: 16, marginTop: 12, marginBottom: 4 },
+  container: { flex: 1, padding: 24, justifyContent: 'center', backgroundColor: '#fff' },
+  title: { fontSize: 28, fontWeight: 'bold', marginBottom: 24 },
   input: {
-    borderWidth: 1, borderColor: '#888', borderRadius: 8,
-    paddingHorizontal: 12, minHeight: 48, fontSize: 16,
+    height: 48,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+    fontSize: 16,
   },
-  passwordRow: { flexDirection: 'row', alignItems: 'center' },
-  passwordInput: { flex: 1 },
-  showButton: { minWidth: 64, minHeight: 48, justifyContent: 'center', alignItems: 'center' },
-  showText: { color: '#1B5E20', fontSize: 16, fontWeight: '600' },
-  error: { color: '#B00020', fontSize: 16, marginTop: 12 },
+  error: { color: '#c0392b', marginBottom: 12 },
   button: {
-    backgroundColor: '#1B5E20', minHeight: 48, borderRadius: 8,
-    justifyContent: 'center', alignItems: 'center', marginTop: 20,
+    height: 48,
+    backgroundColor: '#2563eb',
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  buttonText: { color: '#ffffff', fontSize: 18, fontWeight: '600' },
-  link: { minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 8 },
-  linkText: { color: '#1B5E20', fontSize: 16, textDecorationLine: 'underline' },
+  buttonDisabled: { opacity: 0.6 },
+  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  link: { height: 48, justifyContent: 'center', alignItems: 'center', marginTop: 8 },
+  linkText: { color: '#2563eb', fontSize: 16 },
 });
