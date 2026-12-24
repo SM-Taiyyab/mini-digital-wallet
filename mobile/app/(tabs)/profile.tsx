@@ -1,14 +1,13 @@
 ﻿import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { session } from '../../session';
+import { session, clearSession } from '../../session';
 
 export default function Profile() {
   const user = session.user;
 
-  const handleLogout = () => {
-    session.token = '';
-    session.user = null;
+  const handleLogout = async () => {
+    await clearSession(); // also removes the saved login from the phone
     router.replace('/');
   };
 
