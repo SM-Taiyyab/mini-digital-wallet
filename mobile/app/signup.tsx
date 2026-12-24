@@ -6,12 +6,11 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { API_URL } from '../config';
-import { session } from '../session';
+import { saveSession } from '../session';
 
 export default function Signup() {
   const [name, setName] = useState('');
@@ -49,8 +48,7 @@ export default function Signup() {
         return;
       }
 
-      session.token = data.token;
-      session.user = data.user;
+      await saveSession(data.token, data.user);
       router.replace('/home');
     } catch (e) {
       Alert.alert('Network error', 'Could not reach the server. Is it running?');

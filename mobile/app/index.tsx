@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { API_URL } from '../config';
-import { session } from '../session';
+import { session, saveSession, clearSession, loadSession } from '../session';
 
 export default function Login() {
   const [username, setUsername] = useState('');
@@ -19,6 +19,30 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [checking, setChecking] = useState(true);
+
+  // On start-up: if a login was saved, check it with the server and go straight to Home.
+  useEffect(() => {
+    const restore = async () => {
+      const found = await loadSession();
+      if (found) {
+        try {
+          const res = await fetch(`${API_URL}/wallet`, {
+            headers: { Authorization: `Bearer ${session.token}` },
+          });
+          if (res.ok) {
+            router.replace('/home');
+            return;
+          }
+          await clearSession(); // the server no longer accepts this token
+        } catch (e) {
+          // Server not reachable: stay on the login screen.
+        }
+      }
+      setChecking(false);
+    };
+    restore();
+  }, []);
 
   const handleLogin = async () => {
     if (!username.trim() || !password) {
@@ -41,8 +65,7 @@ export default function Login() {
         return;
       }
 
-      session.token = data.token;
-      session.user = data.user;
+      await saveSession(data.token, data.user);
       router.replace('/home');
     } catch (e) {
       Alert.alert('Network error', 'Could not reach the server. Is it running?');
@@ -50,6 +73,14 @@ export default function Login() {
       setLoading(false);
     }
   };
+
+  if (checking) {
+    return (
+      <SafeAreaView style={[styles.container, { alignItems: 'center' }]}>
+        <ActivityIndicator size="large" />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>

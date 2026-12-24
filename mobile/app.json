@@ -2,7 +2,6 @@
   "expo": {
     "name": "mobile",
     "scheme": "miniwallet",
-    
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -25,7 +24,8 @@
     },
     "plugins": [
       "expo-router",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-secure-store"
     ]
   }
 }
